@@ -33,6 +33,6 @@ public class SecurityConfig {
     public AuthenticationProvider authenticationProvider(PasswordEncoder encoder, CustomerDetailsService detailsService) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(detailsService);
         provider.setPasswordEncoder(encoder);
-        return provider;
+
     }
 }
