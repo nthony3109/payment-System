@@ -41,6 +41,26 @@ public class JwtService {
         return token;
 
     }
+    public String extractUserName(String token) {
+        log.info("extracting username");
+        String extractedUsername = Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getSubject();
+        log.info("username extraction done");
+        return extractedUsername;
+    }
+    public Long extractUserId(String token) {
+        Object userId = Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .get("userId");
+        log
+    }
 
 
 }
