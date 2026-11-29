@@ -2,6 +2,8 @@ package com.payement.wallet.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -25,5 +27,12 @@ public class SecurityConfig {
     @Bean
     public PasswordEncoder encoder() {
         return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+    }
+
+    @Bean
+    public AuthenticationProvider authenticationProvider(PasswordEncoder encoder, CustomerDetailsService detailsService) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(detailsService);
+        provider.setPasswordEncoder(encoder);
+        return provider;
     }
 }
