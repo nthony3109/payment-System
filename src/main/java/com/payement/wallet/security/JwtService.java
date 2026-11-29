@@ -3,6 +3,7 @@ package com.payement.wallet.security;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import java.util.Base64;
 import java.util.Date;
 
 @Service
+@Slf4j
 public class JwtService {
     @Value("${jwt.secret}")
     private String secret;
@@ -26,7 +28,8 @@ public class JwtService {
 
     public String generateToken(UserDetails userDetails) {
         CustomerPrincipal principal = (CustomerPrincipal) userDetails;
-        return Jwts.builder()
+        log.info("generating jwt token...");
+        String token = Jwts.builder()
                 .subject(principal.getUsername())
                 .claim("userId", principal.getUser().getId())
                 .claim("role", principal.getUser().getRole())
@@ -34,6 +37,8 @@ public class JwtService {
                 .expiration(new Date(System.currentTimeMillis() + exp))
                 .signWith(getSigningKey(),Jwts.SIG.HS256)
                 .compact();
+        log.info("Token generated");
+        return token;
 
     }
 
