@@ -56,4 +56,7 @@ public class CustomerPrincipal implements UserDetails {
     public boolean isEnabled() {
         return user.getStatus() == Status.ACTIVE;
     }
+    public UserEntity getUser() {
+        return user;
+    }
 }
