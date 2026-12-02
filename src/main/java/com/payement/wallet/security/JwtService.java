@@ -1,5 +1,6 @@
 package com.payement.wallet.security;
 
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -41,7 +42,7 @@ public class JwtService {
         return token;
 
     }
-    public String extractUserName(String token) {
+    public String extractUsername(String token) {
         log.info("extracting username");
         String extractedUsername = Jwts.parser()
                 .verifyWith(getSigningKey())
@@ -53,14 +54,26 @@ public class JwtService {
         return extractedUsername;
     }
     public Long extractUserId(String token) {
+        log.info("extracting userId...");
         Object userId = Jwts.parser()
                 .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload()
                 .get("userId");
-        log
+        return ((Number)userId).longValue();
     }
+
+    public boolean isTokenValid(String token, UserDetails userDetails) {
+        try {
+            String username = extractUsername(token);
+            return username.equals(userDetails.getUsername());
+        } catch (JwtException | IllegalArgumentException e) {
+            log.info("invalid token");
+            return false;
+        }
+    }
+
 
 
 }
