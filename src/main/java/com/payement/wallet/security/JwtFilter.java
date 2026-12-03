@@ -1,5 +1,6 @@
 package com.payement.wallet.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -42,6 +44,9 @@ public class JwtFilter extends OncePerRequestFilter {
         // extracting the actual token from the header
         String token = authHeader.substring(7);
 
+        try {
+
+
         //to extract the username used for token generation
         String phoneNumber = jwtService.extractUsername(token);
 
@@ -56,6 +61,16 @@ public class JwtFilter extends OncePerRequestFilter {
 
             //loading the authenticated user to context holder for request processing usage
             SecurityContextHolder.getContext().setAuthentication(authentication);
+        } }
+        catch (JwtException | IllegalArgumentException e) {
+            SecurityContextHolder.clearContext();
+            res.sendError(HttpServletResponse.SC_UNAUTHORIZED, "invalid or expired jwt");
+            return;
+        }
+        catch (UsernameNotFoundException e) {
+            SecurityContextHolder.clearContext();
+            res.sendError(HttpServletResponse.SC_NOT_FOUND, "user not found");
+            return;
         }
         filterChain.doFilter(req,res);
     }
