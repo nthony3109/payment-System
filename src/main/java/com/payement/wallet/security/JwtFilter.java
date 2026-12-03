@@ -26,6 +26,13 @@ public class JwtFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest req, @NonNull HttpServletResponse res, @NonNull FilterChain filterChain) throws ServletException, IOException {
+        String authHeader = req.getHeader("Bearer ");
+
+        //this method allow unprotected endpoints to be accessible but filter chain will block any trying to access protected endpoint without token
+        if(authHeader == null || !authHeader.startsWith("Bearer ")) {
+            filterChain.doFilter(req,res);
+            return;
+        }
 
 
         filterChain.doFilter(req,res);
