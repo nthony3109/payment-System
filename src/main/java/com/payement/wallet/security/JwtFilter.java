@@ -7,6 +7,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -24,6 +27,8 @@ public class JwtFilter extends OncePerRequestFilter {
 //            set user in securityContext
 //            then finally the request reaches the controller
 
+    private final JwtService jwtService;
+    private  final CustomerDetailsService customerDetailsService;
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest req, @NonNull HttpServletResponse res, @NonNull FilterChain filterChain) throws ServletException, IOException {
         String authHeader = req.getHeader("Bearer ");
@@ -34,7 +39,24 @@ public class JwtFilter extends OncePerRequestFilter {
             return;
         }
 
+        // extracting the actual token from the header
+        String token = authHeader.substring(7);
 
+        //to extract the username used for token generation
+        String phoneNumber = jwtService.extractUsername(token);
+
+        // to load the owner of the token/phoneNumber/request from the Db
+        UserDetails userDetails = customerDetailsService.loadUserByUsername(phoneNumber);
+
+        // to authenticate the user if the phoneNumber on the token matches phoneNumber of user loaded from Db
+        if (jwtService.isTokenValid(token,userDetails)) {
+            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                    userDetails, null, userDetails.getAuthorities()
+            );
+
+            //loading the authenticated user to context holder for request processing usage
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        }
         filterChain.doFilter(req,res);
     }
 
