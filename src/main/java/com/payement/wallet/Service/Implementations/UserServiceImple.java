@@ -74,7 +74,8 @@ private  final EmailService emailService;
 
     @Override
     public  Long getUserId(String phoneNumber) {
-        return userRepo.findByPhoneNumber(phoneNumber).getId();
+        UserEntity user = userRepo.findByPhoneNumber(phoneNumber).orElseThrow(() -> new AccountNotFoundException("no user found"));
+        return user.getId();
     }
 
     @Override
@@ -102,14 +103,16 @@ private  final EmailService emailService;
 
     }
 
-    public  String getUserEmail(String phoneNUmber) {
-        return userRepo.findByPhoneNumber(phoneNUmber).getEmail();
+    public  String getUserEmail(String phoneNumber) {
+        UserEntity user = userRepo.findByPhoneNumber(phoneNumber).orElseThrow(() -> new AccountNotFoundException("no user found"));
+
+        return user.getEmail();
     }
     //to get user profile data
     @Override
     @Cacheable(value = "userCache", key = "userProfile")
     public UserProfileRes getUserProfile(String phoneNumber) {
-        UserEntity user = userRepo.findByPhoneNumber(phoneNumber);
+        UserEntity user = userRepo.findByPhoneNumber(phoneNumber).orElseThrow(() -> new AccountNotFoundException("no user found"));
         return new UserProfileRes(user.getFirstName(),
                 user.getLastName(),
                 user.getOtherNames(),
