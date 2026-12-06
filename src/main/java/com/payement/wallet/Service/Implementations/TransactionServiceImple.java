@@ -5,12 +5,11 @@ import com.payement.wallet.Entity.Account;
 import com.payement.wallet.Entity.Transaction;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Enum.Transactiontype;
-import com.payement.wallet.Enum.TransferType;
 import com.payement.wallet.Exceptions.AccountNotFoundException;
 import com.payement.wallet.Exceptions.AccountOperationException;
 import com.payement.wallet.Exceptions.InsufficientFundException;
 import com.payement.wallet.Exceptions.InvalidDepositAmountException;
-import com.payement.wallet.KafkaGroup.TransactionKafkaPayLoad;
+import com.payement.wallet.KafkaGroup.TransactionKafkaPayload;
 import com.payement.wallet.KafkaGroup.TransactionProducerService;
 import com.payement.wallet.Repo.AccountRepo;
 import com.payement.wallet.Repo.TransactionRepo;
@@ -18,6 +17,9 @@ import com.payement.wallet.Service.interfaces.TransactionService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -42,6 +44,11 @@ public class TransactionServiceImple implements TransactionService {
 
     // to deposit funds
     @Override
+    // after deposit evict balance and transaction cache
+    @Caching(evict = {
+            @CacheEvict(value = "balanceCache", key = "#req.accountNumber"),
+            @CacheEvict(value = "transactionCache", key = "#req.accountNumber + ':page:0'")
+    })
     public DepositRes deposit (DepositReq req) {
         //check first if the transaction reference already exists to ensure idempotency
         Transaction tnx = transactionRepo.findByTransactionRef(req.getTransactionRef());
@@ -65,7 +72,7 @@ public class TransactionServiceImple implements TransactionService {
     log.info("handing over to logMethod to create transaction");
         DepositRes res = logDepositTransaction(account,req.getAmount());
 
-        TransactionKafkaPayLoad payLoad = new TransactionKafkaPayLoad(
+        TransactionKafkaPayload payLoad = new TransactionKafkaPayload(
                 res.getTransactionRef(),
                 res.getAmount(),
                 res.getCurrency(),
@@ -90,6 +97,13 @@ public class TransactionServiceImple implements TransactionService {
     // to transfer/withdraw funds
     @Override
     @Transactional
+    // after transfer evict both sender and receiver caches
+    @Caching(evict = {
+            @CacheEvict(value = "balanceCache", key = "#req.fromAccountNumber"),
+            @CacheEvict(value = "balanceCache", key = "#req.toAccountNumber"),
+            @CacheEvict(value = "transactionCache", key = "#req.fromAccountNumber + ':page:0'"),
+            @CacheEvict(value = "transactionCache", key = "#req.toAccountNumber + ':page:0'")
+    })
     public TransferRes transfer(TransferReq req) {
 
         // check for idempotency
@@ -137,7 +151,7 @@ public class TransactionServiceImple implements TransactionService {
         BigDecimal receiverNewBalance = accountService.checkBalance(req.getToAccountNumber());
 
         TransferRes res = logTransferTransaction(fromAccount, toAccount, req.getAmount(),req.getDescription());
-        TransactionKafkaPayLoad payLoad = new TransactionKafkaPayLoad(
+        TransactionKafkaPayload payLoad = new TransactionKafkaPayload(
                 res.getTransactionRef(),
                 res.getAmount(),
                 res.getCurrency(),
@@ -203,7 +217,7 @@ public class TransactionServiceImple implements TransactionService {
 
     // to get all transaction activities
     @Override
-    @Deprecated
+    @Cacheable(value = "transactionCache", key = "#account.accountNumber")
     public List<TransactionHistory> getTransactionHistory(Account account) {
         List<Transaction> sentTransactions = transactionRepo.findByFromAccount(account);
         List<Transaction> receivedTransactions = transactionRepo.findByToAccount(account);
@@ -219,6 +233,7 @@ public class TransactionServiceImple implements TransactionService {
 
     // to return paginated transaction history
     @Override
+    @Cacheable(value = "transactionCache", key = "#account.accountNumber + ':page:' + #page")
     public  List<TransactionHistory> getTransactionHistoryByPage(Account account, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("transactionCreatedAt").descending());
         return  transactionRepo.findByFromAccountOrToAccount(account, account, pageable)
