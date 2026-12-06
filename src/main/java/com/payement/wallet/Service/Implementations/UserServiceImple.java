@@ -23,8 +23,8 @@ import java.time.Duration;
 public class UserServiceImple implements UserService {
     private final UserRepo userRepo;
     private  final SecureRandom secureRandom = new SecureRandom();
-private final RedisTemplate<String, String> redisTemplate;
-private  final EmailService emailService;
+    private final RedisTemplate<String, String> redisTemplate;
+    private  final EmailService emailService;
 
     @Override
     public boolean registerUser(RegisterUserReq req) {
