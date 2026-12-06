@@ -10,6 +10,7 @@ import com.payement.wallet.Repo.AccountRepo;
 import com.payement.wallet.Repo.TransactionRepo;
 import com.payement.wallet.Service.interfaces.AccountService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -18,8 +19,6 @@ import java.math.BigDecimal;
 @RequiredArgsConstructor
 public class AccountServiceImple implements AccountService {
     private final AccountRepo accountRepo;
-    private  final TransactionServiceImple transactionService;
-    private final TransactionRepo transactionRepo;
 
     //to create account for new users
     @Override
@@ -57,6 +56,7 @@ public class AccountServiceImple implements AccountService {
     }
 
     @Override
+    @Cacheable(value = "accountCache", key = "user.id")
     public Account getAccountByUser(UserEntity user) {
         return accountRepo.findByUser(user)
                 .orElseThrow(
@@ -66,6 +66,7 @@ public class AccountServiceImple implements AccountService {
 
      // to get account by account number
     @Override
+    @Cacheable(value = "accountCache", key = "#accountNumber")
     public Account getAccountByAccountNumber(String accountNumber) {
         Account account = accountRepo.findByAccountNumber(accountNumber);
         if (account == null) {
@@ -76,6 +77,7 @@ public class AccountServiceImple implements AccountService {
 
     // to fetch balance
     @Override
+    @Cacheable(value = "BalanceCache", key = "accountNumber")
     public BigDecimal checkBalance(String accountNumber) {
         Account account = accountRepo.findByAccountNumber(accountNumber);
         if (account == null) {
