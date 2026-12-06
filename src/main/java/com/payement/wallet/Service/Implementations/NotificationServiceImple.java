@@ -2,18 +2,17 @@ package com.payement.wallet.Service.Implementations;
 
 import com.payement.wallet.Entity.Account;
 import com.payement.wallet.Entity.Notification;
-import com.payement.wallet.Entity.UserEntity;
 import com.payement.wallet.Enum.Transactiontype;
-import com.payement.wallet.Enum.TransferType;
 import com.payement.wallet.Exceptions.AccountNotFoundException;
-import com.payement.wallet.KafkaGroup.TransactionKafkaPayLoad;
+import com.payement.wallet.KafkaGroup.TransactionKafkaPayload;
 import com.payement.wallet.Repo.AccountRepo;
 import com.payement.wallet.Repo.NotificationRepo;
-import com.payement.wallet.Repo.UserRepo;
 import com.payement.wallet.Service.EmailService;
 import com.payement.wallet.Service.interfaces.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -67,6 +66,8 @@ public class NotificationServiceImple implements NotificationService {
 
     //continue with the count method to return read and unread messages number
     @Override
+    // cache unread count
+    @Cacheable(value = "notificationCache", key = "#accountNumber + ':unread'")
     public long countReadAndUnreadmessages(String accountNumber, boolean trueOrFalse) {
         return
                 repo.countByAccountAndIsViewed(getAccount(accountNumber),
@@ -75,10 +76,12 @@ public class NotificationServiceImple implements NotificationService {
 
     //send notification section
     @Override
-    public  void sendDepositNotification(TransactionKafkaPayLoad payLoad) {
+    @CacheEvict(value = "notificationCache", key = "#payLoad.toAccountNumber() + ':unread' ")
+    public  void sendDepositNotification(TransactionKafkaPayload payLoad) {
         String messageTittle = "Deposit Alert";
-        String message = " you received  NGN"+ payLoad.transactionAmount() + "from " + payLoad.toAccountNumber();
-        Notification notification = notificationBuilder(payLoad.fromAccountNumber(), payLoad.type(),message,messageTittle);
+        String message = "You received NGN " + payLoad.transactionAmount()
+                + " via deposit. Ref: " + payLoad.transactionRef();
+        Notification notification = notificationBuilder(payLoad.toAccountNumber(), payLoad.type(),message,messageTittle);
         repo.save(notification);
         // message to websocket
         messagingTemplate.convertAndSendToUser(payLoad.toAccountNumber(),"/queue/notifications", notification);
@@ -88,25 +91,27 @@ public class NotificationServiceImple implements NotificationService {
 
     }
     @Override
-    public void sendDebitNotification(TransactionKafkaPayLoad payLoad) {
+    @CacheEvict(value = "notificationCache", key = "#payLoad.fromAccountNumber() + ':unread' ")
+    public void sendDebitNotification(TransactionKafkaPayload payLoad) {
         String messageTittle = "Debit Alert";
-        String message = "you transferred NGN" + payLoad.transactionAmount() + " to " + payLoad.fromAccountNumber();
-        Notification notification = notificationBuilder(payLoad.toAccountNumber(), payLoad.type(), message, messageTittle);
+        String message = "you transferred NGN" + payLoad.transactionAmount() + " to " + payLoad.toAccountNumber();
+        Notification notification = notificationBuilder(payLoad.fromAccountNumber(), payLoad.type(), message, messageTittle);
         repo.save(notification);
         messagingTemplate.convertAndSendToUser(payLoad.fromAccountNumber(),"/queue/notificatins",notification);
-        log.info("websocket DEBIT ALERT notification pushed, nowhanding over to email service to send debit mail");
+        log.info("websocket DEBIT ALERT notification pushed, now handing over to email service to send debit mail");
         emailService.sendDebitMail(payLoad);
 
     }
 
     @Override
-    public  void sendCreditNotification(TransactionKafkaPayLoad payLoad) {
+    @CacheEvict(value = "notificationCache", key = "#payload.toAccountNumber() + ':unread' ")
+    public  void sendCreditNotification(TransactionKafkaPayload payLoad) {
 
         String messageTittle = "Credit Alert";
         String message = " you received  NGN"+ payLoad.transactionAmount() + "from " + payLoad.fromAccountNumber();
         Notification notification = notificationBuilder(payLoad.toAccountNumber(), payLoad.type(), message,messageTittle);
         repo.save(notification);
-        messagingTemplate.convertAndSendToUser(payLoad.toAccountNumber(),"queue/notifications", notification);
+        messagingTemplate.convertAndSendToUser(payLoad.toAccountNumber(),"/queue/notifications", notification);
         log.info(" webscoket CREDIT ALERT notification pushed, now handing over to email service to send credit mail");
         emailService.sendCreditMail(payLoad);
 
