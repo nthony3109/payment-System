@@ -1,6 +1,7 @@
 package com.payement.wallet.Controller;
 
 import com.payement.wallet.DTOs.LoginReq;
+import com.payement.wallet.DTOs.LoginRes;
 import com.payement.wallet.DTOs.RegisterUserReq;
 import com.payement.wallet.Entity.UserEntity;
 import com.payement.wallet.Service.interfaces.UserService;
@@ -27,8 +28,9 @@ public class AuthController {
     }
     @PostMapping("/login")
     @Operation(summary = "api for login")
-    public ResponseEntity<?> loginUser(@RequestBody @Valid LoginReq req) {
-        return ResponseEntity.status(HttpStatus.OK).body("login successful");
+    public ResponseEntity<LoginRes> loginUser(@RequestBody @Valid LoginReq req) {
+        LoginRes res = userService.login(req);
+        return ResponseEntity.status(HttpStatus.OK).body(res);
     }
 
 
