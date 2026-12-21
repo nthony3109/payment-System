@@ -1,21 +1,28 @@
 package com.payement.wallet.Controller;
 
 import com.payement.wallet.DTOs.RegisterUserReq;
+import com.payement.wallet.Entity.UserEntity;
+import com.payement.wallet.Service.interfaces.UserService;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
+    private final UserService userService;
+
+
     @PostMapping("/register")
+    @Operation(summary = "api to register a new user")
     public ResponseEntity<?> registerNewUser(@RequestBody RegisterUserReq req){
-        return Res
+        boolean registered = userService.registerUser(req);
+        return ResponseEntity.status(HttpStatus.CREATED).body(registered);
     }
+
 
 }
