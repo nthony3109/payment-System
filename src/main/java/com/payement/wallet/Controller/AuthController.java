@@ -1,9 +1,11 @@
 package com.payement.wallet.Controller;
 
+import com.payement.wallet.DTOs.LoginReq;
 import com.payement.wallet.DTOs.RegisterUserReq;
 import com.payement.wallet.Entity.UserEntity;
 import com.payement.wallet.Service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,11 @@ public class AuthController {
     public ResponseEntity<?> registerNewUser(@RequestBody RegisterUserReq req){
         boolean registered = userService.registerUser(req);
         return ResponseEntity.status(HttpStatus.CREATED).body(registered);
+    }
+    @PostMapping("/login")
+    @Operation(summary = "api for login")
+    public ResponseEntity<?> loginUser(@RequestBody @Valid LoginReq req) {
+        return ResponseEntity.status(HttpStatus.OK).body("login successful");
     }
 
 
