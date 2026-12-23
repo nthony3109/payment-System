@@ -1,10 +1,9 @@
 package com.payement.wallet.Controller;
 
-import com.payement.wallet.DTOs.RegisterUserReq;
-import com.payement.wallet.DTOs.VerifyOtpReq;
-import com.payement.wallet.Service.Implementations.UserServiceImple;
+import com.payement.wallet.DTOs.*;
 import com.payement.wallet.Service.interfaces.UserService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +22,7 @@ public class UserController {
                 "i am running, u can start coding now");
     }
 
-    @PostMapping("/auth/register")
+    @PostMapping("api/auth/register")
     @Operation(summary = "Endpoint to register a new user")
     public ResponseEntity<?> registerUser(@RequestBody RegisterUserReq req) {
          boolean userRegistered = userService.registerUser(req);
@@ -41,6 +40,16 @@ public class UserController {
          userService.verifyOtp(userId,otp);
 
         return ResponseEntity.ok("verification successful ");
+    }
+
+    @PostMapping("/api/auth/login")
+    @Operation(summary = "api for login request")
+    public ResponseEntity<?> login(@RequestBody @Valid LoginReq req) {
+        if (req.phoneNumber().trim().isEmpty() || req.password().trim().isEmpty() ) {
+            return ResponseEntity.badRequest().body(" phone number or password cannot be empty");
+        }
+        LoginRes res = userService.login(req);
+        return ResponseEntity.ok(res);
     }
 
 }
