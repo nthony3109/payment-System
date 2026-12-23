@@ -3,7 +3,7 @@ package com.payement.wallet.Services;
 import com.payement.wallet.Enum.Currency;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Enum.Transactiontype;
-import com.payement.wallet.KafkaGroup.TransactionKafkaPayLoad;
+import com.payement.wallet.KafkaGroup.TransactionKafkaPayload;
 import com.payement.wallet.KafkaGroup.TransactionProducerService;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -26,15 +26,15 @@ import static org.mockito.Mockito.verify;
 public class KafkaPublisherTest {
 
     @Mock
-    private KafkaTemplate<String, TransactionKafkaPayLoad> kafkaTemplate;
+    private KafkaTemplate<String, TransactionKafkaPayload> kafkaTemplate;
 
     @InjectMocks
     private TransactionProducerService transactionProducerService;
 
     private static final String TOPIC = "transaction-events";
 
-    private TransactionKafkaPayLoad buildPayload(String fromAccount, String toAccount, Transactiontype type) {
-        return TransactionKafkaPayLoad.builder()
+    private TransactionKafkaPayload buildPayload(String fromAccount, String toAccount, Transactiontype type) {
+        return TransactionKafkaPayload.builder()
                 .transactionRef("TXN-001")
                 .transactionAmount(BigDecimal.valueOf(5000))
                 .currency(Currency.NGN)
@@ -57,7 +57,7 @@ public class KafkaPublisherTest {
     // TEST 1 — Transfer uses fromAccountNumber as key
     @Test
     void shouldPublishTransferTransactionWithFromAccountAsKey() {
-        TransactionKafkaPayLoad payload = buildPayload("1234567890", "0987654321", Transactiontype.TRANSFER);
+        TransactionKafkaPayload payload = buildPayload("1234567890", "0987654321", Transactiontype.TRANSFER);
 
         transactionProducerService.publishTransaction(payload);
 
@@ -70,7 +70,7 @@ public class KafkaPublisherTest {
 
     @Test
     void shouldPublishDepositTransactionWithToAccountAsKeyWhenFromAccountIsNull() {
-        TransactionKafkaPayLoad payload = buildPayload(null, "0987654321", Transactiontype.DEPOSIT);
+        TransactionKafkaPayload payload = buildPayload(null, "0987654321", Transactiontype.DEPOSIT);
 
         transactionProducerService.publishTransaction(payload);
 
@@ -82,10 +82,10 @@ public class KafkaPublisherTest {
 
     @Test
     void shouldCallKafkaTemplateExactlyOnce() {
-        TransactionKafkaPayLoad payload = buildPayload("1234567890", "0987654321", Transactiontype.TRANSFER);
+        TransactionKafkaPayload payload = buildPayload("1234567890", "0987654321", Transactiontype.TRANSFER);
 
         transactionProducerService.publishTransaction(payload);
 
-        verify(kafkaTemplate, times(1)).send(anyString(), anyString(), any(TransactionKafkaPayLoad.class));
+        verify(kafkaTemplate, times(1)).send(anyString(), anyString(), any(TransactionKafkaPayload.class));
     }
 }
