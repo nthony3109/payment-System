@@ -3,7 +3,7 @@ package com.payement.wallet.Services;
 import com.payement.wallet.Enum.Currency;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Enum.Transactiontype;
-import com.payement.wallet.KafkaGroup.TransactionKafkaPayLoad;
+import com.payement.wallet.KafkaGroup.TransactionKafkaPayload;
 import com.payement.wallet.Service.EmailService;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,8 +35,8 @@ public class EmailServiceTest {
     private EmailService emailService;
 
 
-    private TransactionKafkaPayLoad buildPayload(String receiverEmail, String senderEmail) {
-        return TransactionKafkaPayLoad.builder()
+    private TransactionKafkaPayload buildPayload(String receiverEmail, String senderEmail) {
+        return TransactionKafkaPayload.builder()
                 .transactionRef("TXN-001")
                 .transactionAmount(BigDecimal.valueOf(5000))
                 .currency(Currency.NGN)
@@ -79,7 +79,7 @@ public class EmailServiceTest {
 
     @Test
     void shouldSendDepositAlertEmailSuccessfully() {
-        TransactionKafkaPayLoad payload = buildPayload("devtony74@gmail.com", null);
+        TransactionKafkaPayload payload = buildPayload("devtony74@gmail.com", null);
 
         emailService.sendDepositAlertByMail(payload);
 
@@ -90,7 +90,7 @@ public class EmailServiceTest {
     @Test
     void shouldThrowRuntimeExceptionWhenDepositAlertFails() {
         when(mailSender.createMimeMessage()).thenThrow(new RuntimeException("Mail server down"));
-        TransactionKafkaPayLoad payload = buildPayload("devtony74@gmail.com", null);
+        TransactionKafkaPayload payload = buildPayload("devtony74@gmail.com", null);
 
         assertThrows(RuntimeException.class, () ->
                 emailService.sendDepositAlertByMail(payload)
@@ -102,7 +102,7 @@ public class EmailServiceTest {
 
     @Test
     void shouldSendCreditAlertEmailSuccessfully() {
-        TransactionKafkaPayLoad payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
+        TransactionKafkaPayload payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
 
         emailService.sendCreditMail(payload);
 
@@ -112,7 +112,7 @@ public class EmailServiceTest {
 
     @Test
     void shouldSkipCreditAlertWhenReceiverEmailIsNull() {
-        TransactionKafkaPayLoad payload = buildPayload(null, "devtony74@gmail.com");
+        TransactionKafkaPayload payload = buildPayload(null, "devtony74@gmail.com");
 
         emailService.sendCreditMail(payload);
 
@@ -124,7 +124,7 @@ public class EmailServiceTest {
     @Test
     void shouldThrowRuntimeExceptionWhenCreditAlertFails() {
         when(mailSender.createMimeMessage()).thenThrow(new RuntimeException("Mail server down"));
-        TransactionKafkaPayLoad payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
+        TransactionKafkaPayload payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
 
         assertThrows(RuntimeException.class, () ->
                 emailService.sendCreditMail(payload)
@@ -137,7 +137,7 @@ public class EmailServiceTest {
 
     @Test
     void shouldSendDebitAlertEmailSuccessfully() {
-        TransactionKafkaPayLoad payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
+        TransactionKafkaPayload payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
 
         emailService.sendDebitMail(payload);
 
@@ -148,7 +148,7 @@ public class EmailServiceTest {
     @Test
     void shouldThrowRuntimeExceptionWhenDebitAlertFails() {
         when(mailSender.createMimeMessage()).thenThrow(new RuntimeException("Mail server down"));
-        TransactionKafkaPayLoad payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
+        TransactionKafkaPayload payload = buildPayload("devtony74@gmail.com", "devtony74@gmail.com");
 
         assertThrows(RuntimeException.class, () ->
                 emailService.sendDebitMail(payload)
