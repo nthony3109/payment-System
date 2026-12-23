@@ -4,7 +4,7 @@ import com.payement.wallet.Enum.Currency;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Enum.Transactiontype;
 import com.payement.wallet.KafkaGroup.TransactionConsumer;
-import com.payement.wallet.KafkaGroup.TransactionKafkaPayLoad;
+import com.payement.wallet.KafkaGroup.TransactionKafkaPayload;
 import com.payement.wallet.Service.interfaces.NotificationService;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -27,8 +27,8 @@ public class KafkaConsumerTest {
     @InjectMocks
     private TransactionConsumer transactionConsumer;
 
-    private TransactionKafkaPayLoad buildPayload(Transactiontype type, String receiverEmail) {
-        return TransactionKafkaPayLoad.builder()
+    private TransactionKafkaPayload buildPayload(Transactiontype type, String receiverEmail) {
+        return TransactionKafkaPayload.builder()
                 .transactionRef("TXN-001")
                 .transactionAmount(BigDecimal.valueOf(5000))
                 .currency(Currency.NGN)
@@ -52,7 +52,7 @@ public class KafkaConsumerTest {
 
     @Test
     void shouldCallSendDepositNotificationForDepositTransaction() {
-        TransactionKafkaPayLoad payload = buildPayload(Transactiontype.DEPOSIT, "receiver@test.com");
+        TransactionKafkaPayload payload = buildPayload(Transactiontype.DEPOSIT, "receiver@test.com");
 
         transactionConsumer.consume(payload);
 
@@ -65,7 +65,7 @@ public class KafkaConsumerTest {
 
     @Test
     void shouldCallBothDebitAndCreditNotificationForInternalTransfer() {
-        TransactionKafkaPayLoad payload = buildPayload(Transactiontype.TRANSFER, "receiver@test.com");
+        TransactionKafkaPayload payload = buildPayload(Transactiontype.TRANSFER, "receiver@test.com");
 
         transactionConsumer.consume(payload);
 
@@ -79,7 +79,7 @@ public class KafkaConsumerTest {
 
     @Test
     void shouldOnlyCallDebitNotificationForExternalTransfer() {
-        TransactionKafkaPayLoad payload = buildPayload(Transactiontype.TRANSFER, null);
+        TransactionKafkaPayload payload = buildPayload(Transactiontype.TRANSFER, null);
 
         transactionConsumer.consume(payload);
 
@@ -92,7 +92,7 @@ public class KafkaConsumerTest {
     // TEST 4 — Deposit never calls debit or credit
     @Test
     void shouldNeverCallDebitOrCreditForDeposit() {
-        TransactionKafkaPayLoad payload = buildPayload(Transactiontype.DEPOSIT, "receiver@test.com");
+        TransactionKafkaPayload payload = buildPayload(Transactiontype.DEPOSIT, "receiver@test.com");
 
         transactionConsumer.consume(payload);
 
