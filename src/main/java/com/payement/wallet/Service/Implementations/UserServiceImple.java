@@ -1,5 +1,7 @@
 package com.payement.wallet.Service.Implementations;
 
+import com.payement.wallet.DTOs.LoginReq;
+import com.payement.wallet.DTOs.LoginRes;
 import com.payement.wallet.DTOs.RegisterUserReq;
 import com.payement.wallet.DTOs.UserProfileRes;
 import com.payement.wallet.Entity.UserEntity;
@@ -119,5 +121,10 @@ public class UserServiceImple implements UserService {
                 user.getUsername(),
                 user.getEmail(),
                 null);
+    }
+
+    @Override
+    public LoginRes login(LoginReq req) {
+        return null;
     }
 }
