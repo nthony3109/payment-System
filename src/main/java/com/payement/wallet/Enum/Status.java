@@ -2,6 +2,7 @@ package com.payement.wallet.Enum;
 
 public enum Status {
     ACTIVE,
+    INACTIVE,
     SUSPENDED,
     DELETED,
     COMPLETED,
