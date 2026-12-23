@@ -10,10 +10,15 @@ import com.payement.wallet.Exceptions.AccountNotFoundException;
 import com.payement.wallet.Repo.UserRepo;
 import com.payement.wallet.Service.EmailService;
 import com.payement.wallet.Service.interfaces.UserService;
+import com.payement.wallet.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -27,6 +32,8 @@ public class UserServiceImple implements UserService {
     private  final SecureRandom secureRandom = new SecureRandom();
     private final RedisTemplate<String, String> redisTemplate;
     private  final EmailService emailService;
+    private  final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
 
     @Override
     public boolean registerUser(RegisterUserReq req) {
@@ -125,6 +132,15 @@ public class UserServiceImple implements UserService {
 
     @Override
     public LoginRes login(LoginReq req) {
-        return null;
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        req.phoneNumber(), req.password()
+                )
+        );
+        String bearer = jwtService.generateToken(
+                (UserDetails) authentication.getPrincipal()
+        );
+
+        return new LoginRes("login Successful",bearer);
     }
 }
