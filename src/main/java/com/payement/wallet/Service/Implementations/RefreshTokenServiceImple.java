@@ -4,6 +4,7 @@ import com.payement.wallet.Entity.RefreshToken;
 import com.payement.wallet.Entity.UserEntity;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Repo.RefreshTokenRepo;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -42,6 +43,7 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
         refreshTokenRepo.deleteExpiredTokenHash(now);
     }
 
+    @Transactional
     public String generateRefreshToken(UserEntity user) {
         byte[] randomBytes = new byte[32];
         SECURE_RANDOM.nextBytes(randomBytes);
@@ -70,5 +72,14 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
         catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 Algo not available", e);
         }
+    }
+
+    public void revokeRefreshToken(String token) {
+        String tokenHash = hashRefreshToken(token);
+        refreshTokenRepo.findByTokenHash(tokenHash)
+                .ifPresent(refreshToken -> {refreshToken.setStatus(Status.INACTIVE);
+                refreshToken.setRevokedAt(LocalDateTime.now());
+                refreshTokenRepo.save(refreshToken);
+                });
     }
 }
