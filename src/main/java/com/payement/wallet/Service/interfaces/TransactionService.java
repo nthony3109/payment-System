@@ -2,8 +2,6 @@ package com.payement.wallet.Service.interfaces;
 
 import com.payement.wallet.DTOs.*;
 import com.payement.wallet.Entity.Account;
-import com.payement.wallet.Entity.Transaction;
-import com.payement.wallet.KafkaGroup.TransactionKafkaPayLoad;
 
 import java.math.BigDecimal;
 import java.util.List;
