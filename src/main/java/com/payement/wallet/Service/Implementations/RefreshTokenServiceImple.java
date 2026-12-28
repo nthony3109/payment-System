@@ -6,7 +6,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 
 @Service
 @RequiredArgsConstructor
@@ -26,5 +30,16 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
     public void cleanUpExpiredTokens() {
         LocalDateTime now = LocalDateTime.now();
         refreshTokenRepo.deleteExpiredTokenHash(now);
+    }
+
+    private String hashRefreshToken(String RefreshToken) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(RefreshToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashBytes);
+        }
+        catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 Algo not available", e);
+        }
     }
 }
