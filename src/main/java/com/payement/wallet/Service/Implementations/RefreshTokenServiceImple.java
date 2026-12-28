@@ -1,21 +1,31 @@
 package com.payement.wallet.Service.Implementations;
 
+import com.payement.wallet.Entity.RefreshToken;
+import com.payement.wallet.Entity.UserEntity;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Repo.RefreshTokenRepo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.HexFormat;
 
 @Service
 @RequiredArgsConstructor
 public class RefreshTokenServiceImple implements com.payement.wallet.Service.interfaces.RefreshTokenService {
+
     private final RefreshTokenRepo refreshTokenRepo;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    @Value("${jwt.refresh-exp}")
+    private long refreshTokenExpr;
 
     @Scheduled(cron = "0 0 2 * * *")
     @Override
@@ -30,6 +40,25 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
     public void cleanUpExpiredTokens() {
         LocalDateTime now = LocalDateTime.now();
         refreshTokenRepo.deleteExpiredTokenHash(now);
+    }
+
+    public String generateRefreshToken(UserEntity user) {
+        byte[] randomBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(randomBytes);
+        //convert token into a url safe token
+        String rawToken = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(randomBytes);
+        String tokenHash = hashRefreshToken(rawToken);
+        LocalDateTime now = LocalDateTime.now();
+        RefreshToken refreshToken = RefreshToken.builder()
+                .tokenHash(tokenHash)
+                .user(user)
+                .expiredAt(now.plusSeconds(refreshTokenExpr/1000))
+                .status(Status.ACTIVE)
+                .build();
+        refreshTokenRepo.save(refreshToken);
+        return rawToken;
     }
 
     private String hashRefreshToken(String RefreshToken) {
