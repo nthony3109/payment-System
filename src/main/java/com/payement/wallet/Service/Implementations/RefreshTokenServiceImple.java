@@ -1,13 +1,17 @@
 package com.payement.wallet.Service.Implementations;
 
+import com.payement.wallet.DTOs.RenewTokenRes;
 import com.payement.wallet.Entity.RefreshToken;
 import com.payement.wallet.Entity.UserEntity;
 import com.payement.wallet.Enum.Status;
 import com.payement.wallet.Repo.RefreshTokenRepo;
+import com.payement.wallet.security.CustomerPrincipal;
+import com.payement.wallet.security.JwtService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -27,6 +31,8 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
 
     @Value("${jwt.refresh-exp}")
     private long refreshTokenExpr;
+
+    private final JwtService jwtService;
 
     @Scheduled(cron = "0 0 2 * * *")
     @Override
@@ -81,5 +87,27 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
                 refreshToken.setRevokedAt(LocalDateTime.now());
                 refreshTokenRepo.save(refreshToken);
                 });
+    }
+
+    @Transactional
+    public RenewTokenRes generateNewTokens(String refreshToken) {
+        String hashToken = hashRefreshToken(refreshToken);
+
+        RefreshToken token = refreshTokenRepo.findByTokenHash(hashToken)
+                .orElseThrow(() -> new BadCredentialsException("invalid token"));
+        if (token.getStatus() != Status.ACTIVE || !token.getExpiredAt().isAfter(LocalDateTime.now()))  {
+            throw new BadCredentialsException("the token is revoked already");
+        }
+        UserEntity user = token.getUser();
+        token.setRevokedAt(LocalDateTime.now());
+        token.setStatus(Status.INACTIVE);
+        refreshTokenRepo.save(token);
+
+        String newRefreshToken = generateRefreshToken(user);
+        String newAccessToken = jwtService.generateToken(new CustomerPrincipal(user));
+        return RenewTokenRes.builder()
+                .newAccessToken(newAccessToken)
+                .newRefreshToken(newRefreshToken)
+                .build();
     }
 }
