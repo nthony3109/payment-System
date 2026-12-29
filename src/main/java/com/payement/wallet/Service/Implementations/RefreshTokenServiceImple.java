@@ -98,6 +98,9 @@ public class RefreshTokenServiceImple implements com.payement.wallet.Service.int
         if (token.getStatus() != Status.ACTIVE || !token.getExpiredAt().isAfter(LocalDateTime.now()))  {
             throw new BadCredentialsException("the token is revoked already");
         }
+        if (token.getUser().getStatus() != Status.ACTIVE) {
+            throw new BadCredentialsException("not an active user");
+        }
         UserEntity user = token.getUser();
         token.setRevokedAt(LocalDateTime.now());
         token.setStatus(Status.INACTIVE);
